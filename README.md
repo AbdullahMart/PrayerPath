@@ -4,7 +4,7 @@
 
 ## Özellikler
 
-- **Ana sayfa:** Selamlama, seviye, sıradaki namaza canlı geri sayım (Nuenen için hesaplanmış vakitler), bugünkü vakit kartları ve “Kıldım” işareti, günlük seri, öğrenme yolu, günün duası.
+- **Ana sayfa:** Selamlama, seviye, sıradaki namaza canlı geri sayım (Diyanet’in Nuenen takvimi), bugünkü vakit kartları ve “Kıldım” işareti, günlük seri, öğrenme yolu, günün duası.
 - **Abdest:** 9 adım, fotoğraflı tam ekran rehber, abdesti bozan durumlar.
 - **Namaz:** 5 vakit, bölüm bölüm (ilk sünnet, farz, son sünnet, vitir) ve rekât rekât kıldıran oynatıcı.
 - **Dualar:** 12 dua ve sûre; “Hepsini oku”, “Satır satır” ve “Ezber testi” modları.
@@ -18,6 +18,18 @@
    Alternatif: terminalde `npx serve .`
 
 Derleme adımı ve bağımlılık yoktur.
+
+## Yayın
+
+`main` dalına her push’ta GitHub Actions siteyi GitHub Pages’te yayınlar (`.github/workflows/yayinla.yml`). İlk sefer için: repo **Settings → Pages → Source: GitHub Actions**.
+
+## Namaz vakitleri
+
+Vakitler Diyanet’in Nuenen yıllık takviminden gelir (`data/vakitler-<yıl>.json`); dosya yoksa cihazda yaklaşık hesap yapılır. Takvim `vakitleri-guncelle.yml` ile kendiliğinden yenilenir. Elle güncellemek için:
+
+```
+node scripts/vakit-indir.mjs
+```
 
 ## Dokümantasyon
 

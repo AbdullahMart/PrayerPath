@@ -22,6 +22,9 @@ Bu dosya Claude Code’un (VS Code) bu projede nasıl çalışacağını anlatı
 fatih-namaz-rehberi/
 ├── index.html              # Prototipin tamamı (stil + veri + mantık)
 ├── img/                    # 16 hareket/abdest fotoğrafı + 5 vakit gökyüzü fotoğrafı
+├── data/vakitler-<yıl>.json # Diyanet’in Nuenen yıllık takvimi (betik üretir, elle düzenlenmez)
+├── scripts/vakit-indir.mjs # Takvimi indirir ve doğrular: node scripts/vakit-indir.mjs
+├── .github/workflows/      # yayinla.yml (GitHub Pages), vakitleri-guncelle.yml (takvim)
 ├── CLAUDE.md               # Bu dosya
 ├── README.md               # İnsanlar için kısa tanıtım
 └── docs/
@@ -42,7 +45,7 @@ Betik bölümleri `/* ---------- ad ---------- */` yorumlarıyla ayrılmıştır
 | `veri` | `ABDEST`, `BOZAN`, `DUA`, `AR` (Arapça satırlar), `GROUPS`, `SEC`, `VAKIT`, `QUIZ`, `LEVELS`, `TABS` |
 | `kayıt` | `S` durum nesnesi, `localStorage` (`fnr-v1`), yıldız/seviye hesabı, `toast()`, `ring()` |
 | `yardımcılar` | `sky()` (yedek çizim), `secTag()`, `readLabel()`, `afterLabel()`, `weekKey()` |
-| `görünümler` | Namaz vakti hesabı (`prayerTimes`), `V.ana`, `V.abdest`, `V.namaz`, `vakitView`, `V.dualar`, `V.yarisma`, `V.ilerleme` |
+| `görünümler` | Namaz vakitleri (`loadResmi`, `prayerTimes` → resmî takvim, yoksa `calcTimes`; namaz günü `pDate`/`pDay`, `today`), `V.ana`, `V.abdest`, `V.namaz`, `vakitView`, `V.dualar`, `V.yarisma`, `V.ilerleme` |
 | `kabuk` | `paintChrome()` (yan menü, rozetler, seviye), `route()` (hash yönlendirme) |
 | `oynatıcı` | Tam ekran adım oynatıcı: `abdestSteps()`, `namazSteps()`, `duaPlayer()` |
 | `tıklamalar` | Tek bir `document` click/change dinleyicisi, `data-act` ile yönlendirme |
@@ -58,7 +61,7 @@ Betik bölümleri `/* ---------- ad ---------- */` yorumlarıyla ayrılmıştır
 7. **Tasarım sistemi.** Yeni renk icat etme; `docs/TASARIM_SISTEMI.md`’deki değişkenleri ve bileşenleri kullan.
 8. **Kayıt uyumluluğu.** `localStorage` anahtarı `fnr-v1` ve alan adları (`done`, `duas`, `quiz`, `week`) değişirse eski veriyi dönüştüren kod yaz; çocuğun yıldızları kaybolmamalı.
 9. **Ses yok (şimdilik).** Tarayıcı TTS’i Arapça okunuşları yanlış telaffuz eder. Gerçek ses kayıtları gelene kadar sesli okuma ekleme.
-10. **Vakitler yaklaşıktır.** Namaz vakitleri cihazda hesaplanır; arayüzdeki “camiinin takvimine uy” notu kaldırılmamalı.
+10. **Vakitler.** Vakitler önce Diyanet’in Nuenen yıllık takviminden (`data/vakitler-<yıl>.json`) alınır; yoksa cihazda hesaplanır. Arayüzdeki “camiinin takvimine uy” notu kaldırılmamalı. Takvim dosyası elle düzenlenmez. Namaz günü imsakta başlar (“bugün” için `new Date()` değil `pDay()` kullan).
 
 ## Bilinen eksikler
 

@@ -77,7 +77,8 @@ Her duanın Arapçası `index.html` içindeki `AR` nesnesindedir (harekeli). **S
 
 ## Namaz vakitleri
 
-- Hesap cihazda yapılır (Nuenen 51.4708 K, 5.5520 D, saat dilimi Europe/Amsterdam).
+- Vakitler önce Diyanet’in Nuenen yıllık takviminden (`data/vakitler-<yıl>.json`) alınır; yoksa cihazda hesaplanır. “Camiinin takvimine uy” notu her zaman kalır. Takvim dosyası elle düzenlenmez; yalnızca `scripts/vakit-indir.mjs` üretir.
+- Yedek hesap cihazda yapılır (Nuenen 51.4708 K, 5.5520 D, saat dilimi Europe/Amsterdam).
 - Diyanet açıları: imsak 18°, yatsı 17°, ikindi **asr-ı evvel** (gölge katsayısı 1), güneş doğuşu/batışı 0.833°.
 - Yüksek enlem (yaz): imsak/yatsı bulunamazsa açıya dayalı gece payı kullanılır.
-- Temkin payı uygulanmaz → değerler **yaklaşıktır**; arayüzdeki uyarı korunur.
+- Yedek hesapta temkin payı uygulanmaz → değerler **yaklaşıktır**; arayüzdeki uyarı korunur.

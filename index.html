@@ -305,14 +305,31 @@ function sky(kind,w=96,h=56,gl=.74){
 const secTag=(k,n)=>`<span class="tag" style="background:var(--${k}bg);color:var(--${k})">${n?`<b style="font-size:15px">${n}</b> `:''}${SEC[k]}</span>`;
 function readLabel(c){return {S:'Sübhaneke, Eûzü-Besmele, Fâtiha <span class="sure">+ sûre</span>',B:'Besmele, Fâtiha <span class="sure">+ sûre</span>',F:'Besmele, Fâtiha',K:'Besmele, Fâtiha <span class="sure">+ sûre</span> <span class="sure">Kunut</span>'}[c]}
 function afterLabel(c){return {k:'↑ Ayağa kalk',t:'Otur: Tahiyyat, sonra ayağa kalk',s:'Otur: Tahiyyat, Salli, Bârik, sonra kalk',e:'⚑ Son oturuş ve selam'}[c]}
-function weekKey(d=new Date()){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()-((t.getDay()+6)%7));return `${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`}
+function weekKey(d=pDay()){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()-((t.getDay()+6)%7));return `${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`}
 const weekCount=()=>Object.values(S.week[weekKey()]||{}).filter(Boolean).length;
 
 /* ---------- görünümler ---------- */
 const V={};
-/* ---------- namaz vakitleri (Nuenen, Diyanet açıları: imsak 18°, yatsı 17°, ikindi asr-ı evvel) ---------- */
+/* ---------- namaz vakitleri (Nuenen: önce Diyanet takvimi; yedek hesap Diyanet açılarıyla: imsak 18°, yatsı 17°, ikindi asr-ı evvel) ---------- */
 const TZ='Europe/Amsterdam',LAT=51.4708,LNG=5.5520;
-function prayerTimes(Y,M,Dd){
+/* resmî vakitler: data/vakitler-<yıl>.json (Diyanet’in Nuenen takvimi, scripts/vakit-indir.mjs ile indirilir); o gün yoksa cihazda hesap */
+const VK=['imsak','gunes','ogle','ikindi','aksam','yatsi'],RESMI={};
+const tzOff=ms=>{const p={};new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(new Date(ms)).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-ms};
+function wall(Y,M,D,hm,plus){const [h,m]=hm.split(':').map(Number),g=Date.UTC(Y,M-1,D+plus,h,m);return new Date(g-tzOff(g-tzOff(g)))}
+async function loadResmi(){
+ const p=nlDate(),ys=[p.year];if(p.month===12)ys.push(p.year+1);if(p.month===1)ys.push(p.year-1);
+ await Promise.all(ys.map(async y=>{try{
+  const r=await fetch(`data/vakitler-${y}.json`,{cache:'no-cache',signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});if(!r.ok)return;
+  for(const [k,v] of Object.entries((await r.json()).gunler||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(v)&&v.length===6&&v.every(s=>/^\d\d:\d\d$/.test(s)))RESMI[k]=v;
+ }catch(e){}}));
+}
+function prayerTimes(Y,M,D){
+ const r=RESMI[`${Y}-${String(M).padStart(2,'0')}-${String(D).padStart(2,'0')}`];
+ if(!r)return Object.assign(calcTimes(Y,M,D),{resmi:false});
+ const out={resmi:true};VK.forEach((k,i)=>out[k]=wall(Y,M,D,r[i],k==='yatsi'&&r[i]<r[4]?1:0));
+ return out;
+}
+function calcTimes(Y,M,Dd){
  const r=Math.PI/180,sin=x=>Math.sin(x*r),cos=x=>Math.cos(x*r),tan=x=>Math.tan(x*r),asin=x=>Math.asin(x)/r,acos=x=>Math.acos(x)/r,atan2=(a,b)=>Math.atan2(a,b)/r,acot=x=>Math.atan(1/x)/r;
  const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a},fixH=a=>fix(a,24);
  let y=Y,m=M;if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);
@@ -331,21 +348,26 @@ function prayerTimes(Y,M,Dd){
 const hm=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:TZ});
 function nlDate(d=new Date()){const p={};new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d).forEach(x=>p[x.type]=+x.value);return p}
 const SLOTS=[['imsak','Sabah','sabah',0],['gunes','Güneş','sabah',null],['ogle','Öğle','ogle',1],['ikindi','İkindi','ikindi',2],['aksam','Akşam','aksam',3],['yatsi','Yatsı','yatsi',4]];
-function today(){
- const now=new Date(),p=nlDate(now),t=prayerTimes(p.year,p.month,p.day);
+/* namaz günü imsakta başlar: gece yarısından imsaka kadar önceki günün vakitleri geçerlidir (yazın yatsı gece yarısını geçebilir) */
+const shiftDay=(p,n)=>nlDate(new Date(Date.UTC(p.year,p.month-1,p.day,12)+n*864e5));
+function pDate(now=new Date()){const p=nlDate(now),t=prayerTimes(p.year,p.month,p.day);return now<t.imsak?shiftDay(p,-1):p}
+function pDay(now=new Date()){const p=pDate(now);return new Date(p.year,p.month-1,p.day)}
+function today(now=new Date()){
+ const p=pDate(now),t=prayerTimes(p.year,p.month,p.day),late=p.day!==nlDate(now).day;
  let cur=-1;SLOTS.forEach((s,i)=>{if(now>=t[s[0]])cur=i});
+ const q=shiftDay(p,1),newDay=prayerTimes(q.year,q.month,q.day).imsak;
  let nx=SLOTS.findIndex(s=>now<t[s[0]]),nxTime;
- if(nx<0){const tm=new Date(now.getTime()+864e5),q=nlDate(tm);nxTime=prayerTimes(q.year,q.month,q.day).imsak;nx=0}else nxTime=t[SLOTS[nx][0]];
- const skyNow=cur<0?'yatsi':SLOTS[cur][2]==='sabah'&&cur===1?'sabah':SLOTS[cur][2];
- return {now,t,cur,nx,nxTime,skyNow};
+ if(nx<0){nxTime=newDay;nx=0}else nxTime=t[SLOTS[nx][0]];
+ const skyNow=cur<0?'yatsi':SLOTS[cur][2];
+ return {now,t,cur,nx,nxTime,skyNow,late,newDay};
 }
 const left=ms=>{const m=Math.max(0,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h?`${h} sa ${m%60} dk`:`${m} dk`};
 function dayCell(d){return [weekKey(d),(d.getDay()+6)%7]}
 function dayCount(d){const [wk,c]=dayCell(d),W=S.week[wk]||{};return [0,1,2,3,4].filter(r=>W[r+'-'+c]).length}
-function streak(){let n=0,d=new Date();if(dayCount(d)<5)d.setDate(d.getDate()-1);while(dayCount(d)===5&&n<400){n++;d.setDate(d.getDate()-1)}return n}
+function streak(){let n=0,d=pDay();if(dayCount(d)<5)d.setDate(d.getDate()-1);while(dayCount(d)===5&&n<400){n++;d.setDate(d.getDate()-1)}return n}
 
 V.ana=()=>{
- const L=level(),T=today(),done=dayCount(new Date()),st=streak();
+ const L=level(),T=today(),done=dayCount(pDay(T.now)),st=streak();
  const path=[
   ['abdest','Abdest almayı öğren','9 adım, fotoğraflı',S.done.abdest?1:0,1,'eller',I.drop],
   ['namaz','Adım adım namaz kıl','Rekât rekât, ne okuyacağınla',nDone(),allSections().length,'tekbir',I.rug],
@@ -355,7 +377,7 @@ V.ana=()=>{
  const next=path.find(p=>p[3]<p[4])||path[1];
  const dk=DKEYS[new Date().getDate()%DKEYS.length],dd=DUA[dk];
  const dateStr=new Intl.DateTimeFormat('tr-TR',{weekday:'long',day:'numeric',month:'long',timeZone:TZ}).format(T.now);
- const [wk,col]=dayCell(new Date()),W=S.week[wk]||{};
+ const [wk,col]=dayCell(pDay(T.now)),W=S.week[wk]||{};
  const nxName=SLOTS[T.nx][1]+(T.nx===1?' doğuşu':' namazı');
  return `<style>
  .hero{position:relative;overflow:hidden;background:radial-gradient(70% 90% at 0% 0%,#1C7A6F,transparent 60%),radial-gradient(50% 70% at 60% 120%,#FFB62740,transparent 70%),#082E2B;color:#fff;border-radius:32px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;padding:clamp(18px,3vw,28px);box-shadow:var(--sh)}
@@ -429,10 +451,10 @@ V.ana=()=>{
   <div class="now" aria-live="polite"><img class="big" src="img/sky-${T.skyNow}.jpg" alt=""><div class="in"><span class="lbl">SIRADAKİ</span><span class="nm">${nxName}</span><span style="font-weight:800;font-size:18px;color:#E6F4F1">${hm.format(T.nxTime)}</span><span class="cd"><i aria-hidden="true"></i><span id="cd">${left(T.nxTime-T.now)}</span> kaldı</span></div></div>
  </section>
  <section class="card vt">
-  <div class="vt-h"><h2>Bugünkü vakitler<span class="sub2">Vakit girince kıl, sonra işaretle</span></h2><div class="kpi">${ring(done/5,44,6,'var(--ilk)','var(--ilkbg)')}<span><b>${done} / 5</b><span>bugün kılınan</span></span></div><div class="kpi">${'<span style="width:44px;height:44px;border-radius:50%;background:var(--coralbg);color:var(--coral);display:grid;place-items:center">'+ic(I.fire,22)+'</span>'}<span><b>${st} gün</b><span>seri</span></span></div></div>
+  <div class="vt-h"><h2>Bugünkü vakitler<span class="sub2">${T.late?`Gece yarısı geçti ama yeni namaz günü imsakla (${hm.format(T.newDay)}) başlar`:'Vakit girince kıl, sonra işaretle'}</span></h2><div class="kpi">${ring(done/5,44,6,'var(--ilk)','var(--ilkbg)')}<span><b>${done} / 5</b><span>bugün kılınan</span></span></div><div class="kpi">${'<span style="width:44px;height:44px;border-radius:50%;background:var(--coralbg);color:var(--coral);display:grid;place-items:center">'+ic(I.fire,22)+'</span>'}<span><b>${st} gün</b><span>seri</span></span></div></div>
   <div class="slots">${SLOTS.map((s,i)=>{const tm=T.t[s[0]],past=T.now>=tm,cur=i===T.cur,on=s[3]!==null&&W[s[3]+'-'+col];
    return `<div class="sl ${cur?'cur':past?'past':'fut'}"><div class="ph2"><img src="img/sky-${s[2]}.jpg" alt=""></div><div class="top"><span class="ix">${i+1}</span>${cur?'<span class="now-pill"><i></i>Şimdi</span>':on?`<span class="now-pill" style="background:#17B26A;color:#fff">${ic(I.check,13)}</span>`:''}</div><div class="in"><span class="nm">${s[1]}</span><span class="tm">${hm.format(tm)}</span>${s[3]===null?`<span class="sub">Sabah namazının son vakti</span>`:`<button class="kb" data-act="pray" data-r="${s[3]}" aria-pressed="${!!on}" ${past?'':'disabled'}>${on?ic(I.check,16)+' Kıldım':past?'Kıldım mı?':ic(I.lock,14)+' Henüz değil'}</button>`}</div></div>`}).join('')}</div>
-  <p class="note">Nuenen için hesaplanmış yaklaşık vakitler (Diyanet açıları). Camiinin takvimiyle birkaç dakika fark olabilir; fark varsa camiinin takvimine uy.</p>
+  <p class="note">${T.t.resmi?'Diyanet İşleri Başkanlığı’nın Nuenen takvimi. Camiinin takvimiyle fark varsa camiinin takvimine uy.':'Nuenen için hesaplanmış yaklaşık vakitler (Diyanet açıları). Camiinin takvimiyle birkaç dakika fark olabilir; fark varsa camiinin takvimine uy.'}</p>
  </section>
  <div class="sec-h"><h2>Öğrenme yolun</h2><span class="muted" style="font-weight:700">${L.s} / ${MAXSTAR} yıldız</span></div>
  <div class="grid path">${path.map((p,i)=>`<a class="card pc ${p===next?'nowp':''}" href="#${p[0]}"><div class="im"><img src="${IMG(p[5])}" alt=""><span class="n">${ic(p[6],22)}</span>${p[3]>=p[4]?`<span class="ok tag" style="background:var(--ilk);color:#fff">${ic(I.check,14)} Bitti</span>`:p===next?`<span class="ok tag" style="background:var(--sun);color:#3A2500">Sıradaki</span>`:''}</div><div class="bd"><span class="muted" style="font-weight:900;font-size:13px">ADIM ${i+1}</span><h3>${p[1]}</h3><span class="muted" style="font-weight:600">${p[2]}</span><div class="row"><span>${p[3]} / ${p[4]}</span><span>${Math.round(p[3]/p[4]*100)}%</span></div><div class="bar"><i style="width:${p[3]/p[4]*100}%"></i></div></div></a>`).join('')}</div>
@@ -765,7 +787,7 @@ document.addEventListener('click',e=>{
  if(a==='abdest')openPlayer('Adım adım abdest',abdestSteps(),()=>{S.done.abdest=true;save()},+(b.dataset.start||0));
  else if(a==='namaz'){const v=VAKIT.find(x=>x.id===b.dataset.v),i=+b.dataset.i;openPlayer(`${v.ad} namazı • ${SEC[v.s[i][0]]}`,namazSteps(v,i),()=>{S.done[v.id+'-'+i]=true;save()})}
  else if(a==='dua')duaPlayer(b.dataset.k);
- else if(a==='pray'){const [wk,c]=dayCell(new Date());S.week[wk]=S.week[wk]||{};const k=b.dataset.r+'-'+c;S.week[wk][k]=!S.week[wk][k];save();if(dayCount(new Date())===5&&S.week[wk][k])toast('Bugün 5 vakit tamam! Maşallah');route()}
+ else if(a==='pray'){const d=pDay(),[wk,c]=dayCell(d);S.week[wk]=S.week[wk]||{};const k=b.dataset.r+'-'+c;S.week[wk][k]=!S.week[wk][k];save();if(dayCount(d)===5&&S.week[wk][k])toast('Bugün 5 vakit tamam! Maşallah');route()}
  else if(a==='qpick'){Q.picked=+b.dataset.i;if(Q.picked===QUIZ[Q.i].a)Q.score++;route()}
  else if(a==='qnext'){Q.i++;Q.picked=null;if(Q.i>=QUIZ.length&&Q.score>S.quiz){S.quiz=Q.score;save()}route()}
  else if(a==='qreset'){Q={i:0,score:0,picked:null};route()}
@@ -774,7 +796,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const c=e.target.closest('[data-act=week]');if(!c)return;const wk=weekKey();S.week[wk]=S.week[wk]||{};S.week[wk][c.dataset.k]=c.checked;save();route()});
 
 starTotal.prev=starTotal();
-route();
+loadResmi().then(route);
 let lastNx=null;setInterval(()=>{if(!ov.hidden||!document.getElementById('cd'))return;const T=today(),k=T.nx+'|'+T.nxTime.getTime();if(lastNx&&lastNx!==k){route()}else{document.getElementById('cd').textContent=left(T.nxTime-T.now)}lastNx=k},20000);
 }
 </script>

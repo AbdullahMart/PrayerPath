@@ -32,11 +32,14 @@ Yönlendirme `location.hash` ile yapılır: `#ana`, `#abdest`, `#namaz`, `#sabah
    - Güneş kartında düğme yok: “Sabah namazının son vakti”.
    - O anki vakit sarı çerçeve + “Şimdi” etiketi.
    - Üstte iki gösterge: “x / 5 bugün kılınan” (halka) ve “N gün seri”.
-   - Not: “Nuenen için hesaplanmış yaklaşık vakitler (Diyanet açıları)… fark varsa camiinin takvimine uy.”
+   - **Vakit kaynağı:** Önce `data/vakitler-<yıl>.json` dosyasındaki Diyanet’in Nuenen takvimi kullanılır. O gün dosyada yoksa (dosya yok, yeni yıl henüz indirilmemiş, dosya açılamadı) cihazdaki hesap yedek olarak devreye girer.
+   - Not (resmî takvim varken): “Diyanet İşleri Başkanlığı’nın Nuenen takvimi. Camiinin takvimiyle fark varsa camiinin takvimine uy.”
+   - Not (yedek hesapta): “Nuenen için hesaplanmış yaklaşık vakitler (Diyanet açıları). Camiinin takvimiyle birkaç dakika fark olabilir; fark varsa camiinin takvimine uy.”
+   - **Namaz günü imsakta başlar.** Gece yarısından imsaka kadar bir önceki günün vakitleri gösterilir ve “Kıldım” işaretleri önceki günün sütununa yazılır. (Yazın Nuenen’de yatsı yaklaşık 9 Haziran – 20 Temmuz arası gece yarısını geçer.) Bu aralıkta alt başlık: “Gece yarısı geçti ama yeni namaz günü imsakla (HH:MM) başlar”.
 3. **Öğrenme yolu:** 4 kart (Abdest, Namaz, Dualar, Yarışma), fotoğraf, ilerleme çubuğu, “Sıradaki” etiketi.
 4. **Günün duası (koyu turkuaz):** Güne göre dönen dua, ilk cümlesi, “Çalış” düğmesi.
 
-**Kabul:** 5/5 olunca “Bugün 5 vakit tamam! Maşallah” bildirimi; işaretler İlerlemem’deki haftalık tabloyla aynı veriyi kullanır.
+**Kabul:** 5/5 olunca “Bugün 5 vakit tamam! Maşallah” bildirimi; işaretler İlerlemem’deki haftalık tabloyla aynı veriyi kullanır. Yatsı gece yarısından sonra girse bile imsaktan önce işaretlenebilir ve aynı namaz gününe sayılır.
 
 ---
 
